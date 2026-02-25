@@ -192,6 +192,12 @@ var vm = new Vue({
       vm.feed_errors = errors
     })
   },
+  mounted: function () {
+    window.addEventListener("hashchange", this.handleHashChange);
+  },
+  destroyed: function () {
+    window.removeEventListener("hashchange", this.handleHashChange);
+  },
   data: function() {
     var s = app.settings
     return {
@@ -316,9 +322,24 @@ var vm = new Vue({
       api.settings.update({feed: newVal}).then(this.refreshItems.bind(this, false))
       this.itemSelected = null
       if (this.$refs.itemlist) this.$refs.itemlist.scrollTop = 0
+
+      window.history.pushState(
+        { feedSelected: newVal, itemSelected: null },
+        "",
+        `#${newVal}/${this.itemSelected}`,
+      );
+      console.log(`[feedSelected]:`, `#${newVal}/${this.itemSelected}`);
     },
     'itemSelected': function(newVal, oldVal) {
       this.itemSelectedReadability = ''
+
+      window.history.pushState(
+        { feedSelected: this.feedSelected, itemSelected: newVal },
+        "",
+        `#${this.feedSelected}/${newVal}`,
+      );
+      console.log(`[itemSelected]: `, `#${this.feedSelected}/${newVal}`);
+
       if (newVal === null) {
         this.itemSelectedDetails = null
         return
@@ -674,6 +695,26 @@ var vm = new Vue({
       this.filteredFeedStats = statsFeeds
       this.filteredFolderStats = statsFolders
       this.filteredTotalStats = statsTotal
+    },
+    handleHashChange: function (v) {
+      console.log(`[handleHashChange]:`, v);
+      if (v?.newURL) {
+        let url = new URL(v.newURL);
+        let hash = url?.hash || "";
+        if (hash[0] === "#") {
+          hash = hash.substring(1); // remove the leading hash symbol
+        }
+        console.log(`[handleHashChange] hash:`, hash);
+        let [feed, item] = hash.split("/", 2);
+        if (feed === "null" || feed === "undefined" || feed === undefined)
+          feed = null;
+        if (item === "null" || item === "undefined" || item === undefined)
+          item = null;
+        console.log(`[handleHashChange] hash:`, { feed, item });
+
+        this.feedSelected = feed;
+        this.itemSelected = item;
+      }
     },
   }
 })
